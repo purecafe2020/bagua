@@ -15,11 +15,13 @@
     friends:"仆役",home:"田宅",spirit:"福德",parents:"父母"};
   // 三合：本宫 + 隔4 + 隔8；对宫：+6。用十二宫地支序
   var BRANCH_ORDER = ["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
-  // ==== 收费配置（用户自行填写）====
+  // ==== 收费配置（四币并列；把 PLACEHOLDER 换成你的真实信息）====
+  // PayPal.me 支持带金额: https://www.paypal.me/用户名/19.99
   var PAY_CONFIG = {
-    paypal: "https://www.paypal.me/PLACEHOLDER",  // TODO: 换成你的 PayPal.me 链接
-    wechat: "wechat-qr.png",                       // TODO: 换成你的微信收款码图片
-    alipay: "alipay-qr.png"                        // TODO: 换成你的支付宝收款码图片
+    usd:  { label: "USD $19.99",  url: "https://www.paypal.me/PLACEHOLDER/19.99" },  // TODO: PayPal 用户名
+    hkd:  { label: "HKD $158",    url: "https://www.paypal.me/PLACEHOLDER/158HKD" }, // TODO: PayPal 用户名(港币需账户支持)
+    sgd:  { label: "SGD $29",     url: "https://www.paypal.me/PLACEHOLDER/29SGD" },  // TODO: PayPal 用户名(新元需账户支持)
+    cny:  { label: "CNY ¥138",    wechat: "wechat-qr.png", alipay: "alipay-qr.png" } // TODO: 微信/支付宝收款码图片
   };
   // 解锁码白名单：只存哈希(djb2)，明文码不写进JS。付款后把对应明文码发给客户。
   // 当前有效码: ZIWEI-2026-ALPHA / ZIWEI-2026-BETA / ZIWEI-2026-GAMMA
@@ -146,12 +148,17 @@
     var note = IS_HANT
       ? "（付款方式為示範占位；上線前需在 site.js 的 PAY_CONFIG 填入你的收款連結/收款碼圖片）"
       : "(Payment options are placeholders — fill PAY_CONFIG in site.js before launch)";
+    var usdBtn = '<a class="pay-btn" href="'+esc(PAY_CONFIG.usd.url)+'" target="_blank" rel="noopener">'+esc(PAY_CONFIG.usd.label)+'</a>';
+    var hkdBtn = '<a class="pay-btn pay-alt" href="'+esc(PAY_CONFIG.hkd.url)+'" target="_blank" rel="noopener">'+esc(PAY_CONFIG.hkd.label)+'</a>';
+    var sgdBtn = '<a class="pay-btn pay-alt" href="'+esc(PAY_CONFIG.sgd.url)+'" target="_blank" rel="noopener">'+esc(PAY_CONFIG.sgd.label)+'</a>';
+    var cnyBlock = '<div class="pay-qrs"><span class="pay-group-label">'+esc(PAY_CONFIG.cny.label)+'</span><div class="pay-qr-row">'+
+      '<div class="pay-qr"><span>'+(IS_HANT?"微信支付":"WeChat Pay")+'</span><img src="'+esc(PAY_CONFIG.cny.wechat)+'" alt="WeChat Pay QR" onerror="this.style.display=\'none\'"></div>'+
+      '<div class="pay-qr"><span>'+(IS_HANT?"支付寶":"Alipay")+'</span><img src="'+esc(PAY_CONFIG.cny.alipay)+'" alt="Alipay QR" onerror="this.style.display=\'none\'"></div>'+
+      '</div></div>';
     return '<div class="paywall"><h3>'+title+'</h3><p>'+body+'</p>'+
       '<h4>'+payTitle+'</h4><div class="pay-options">'+
-        '<a class="pay-btn" href="'+esc(PAY_CONFIG.paypal)+'" target="_blank" rel="noopener">PayPal</a>'+
-        '<div class="pay-qr"><span>'+(IS_HANT?"微信支付":"WeChat Pay")+'</span><img src="'+esc(PAY_CONFIG.wechat)+'" alt="WeChat Pay QR" onerror="this.style.display=\'none\'"></div>'+
-        '<div class="pay-qr"><span>'+(IS_HANT?"支付寶":"Alipay")+'</span><img src="'+esc(PAY_CONFIG.alipay)+'" alt="Alipay QR" onerror="this.style.display=\'none\'"></div>'+
-      '</div>'+
+        usdBtn+hkdBtn+sgdBtn+
+      '</div>'+ cnyBlock +
       '<h4>'+codeTitle+'</h4><div class="unlock-row">'+
         '<input type="text" id="unlockCode" placeholder="'+ph+'" />'+
         '<button id="unlockBtn">'+btn+'</button></div>'+

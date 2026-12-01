@@ -67,3 +67,9 @@ footer.disc{font-size:11px;color:var(--sub);text-align:center;margin-top:30px;li
 .unlock-row{display:flex;gap:8px;flex-wrap:wrap}
 .unlock-row input{flex:1;min-width:180px;padding:9px 11px;border:1px solid var(--line);border-radius:6px;font-size:14px;font-family:inherit}
 .unlock-row button{background:var(--accent2);color:#fff;border:none;border-radius:6px;padding:9px 20px;font-size:14px;cursor:pointer}
+
+/* four-currency payment layout */
+.pay-btn.pay-alt{background:#5a6b7a}
+.pay-qrs{margin:10px 0 14px}
+.pay-group-label{font-size:13px;color:var(--sub);font-weight:600}
+.pay-qr-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px}
