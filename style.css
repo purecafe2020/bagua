@@ -50,3 +50,10 @@ summary{cursor:pointer;color:var(--accent2);font-size:13px;padding:6px 0}
 .note-box{background:#f3f0e8;border-radius:8px;padding:16px 18px;font-size:13px;color:#555;line-height:1.7}
 footer.disc{font-size:11px;color:var(--sub);text-align:center;margin-top:30px;line-height:1.7;border-top:1px solid var(--line);padding-top:16px}
 @media(max-width:640px){.chart{grid-template-columns:repeat(3,1fr)}.grid2{grid-template-columns:1fr}h1{font-size:24px}}
+
+/* paywall */
+.paywall{background:linear-gradient(135deg,#f3f0e8,#eef3ec);border:1px solid var(--line);border-radius:10px;padding:18px 22px;margin-bottom:20px}
+.paywall h3{margin:0 0 6px;font-size:17px;color:var(--accent)}
+.paywall p{font-size:14px;margin:0 0 10px;color:#555}
+.sec-block.locked{opacity:.75;border:1px dashed var(--line);border-radius:6px;padding:10px 12px;margin-top:8px}
+.sec-block.locked .blur{filter:blur(3px);user-select:none;color:#999}

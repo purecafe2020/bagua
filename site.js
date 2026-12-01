@@ -1,4 +1,4 @@
-/* site.js — bilingual Ziwei site with full chart-specific dictionary lookup */
+/* site.js — bilingual Ziwei site: chart-specific lookup + live palace reading + paid unlock */
 (function () {
   "use strict";
   var LANG = document.documentElement.lang || "en";
@@ -8,10 +8,19 @@
   var DIMZH = {overview:"命格總覽",personality:"性格",love:"感情",career:"事業",
     wealth:"財運",health:"健康",family:"兄弟",children:"子女",move:"遷移",
     friends:"人際",home:"田宅",spirit:"福德",parents:"父母"};
+  var L = "\u3010", R = "\u3011";
+  // 每维对应主宫（用于三方四正实时生成）
+  var PALACE_OF_DIM = {overview:"命宫",personality:"命宫",love:"夫妻",career:"官禄",
+    wealth:"财帛",health:"疾厄",family:"兄弟",children:"子女",move:"迁移",
+    friends:"仆役",home:"田宅",spirit:"福德",parents:"父母"};
+  // 三合：本宫 + 隔4 + 隔8；对宫：+6。用十二宫地支序
+  var BRANCH_ORDER = ["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
+  // ==== 收费配置：把 PAYMENT_URL 换成你的 Stripe Payment Link ====
+  var PAYMENT_URL = "https://buy.stripe.com/PLACEHOLDER"; // TODO: 填真实 Stripe 付款链接
+  var UNLOCK_PARAM = "unlocked=1";
 
   var dictFull = null, dictHant = null, en = null;
 
-  // gzip fetch helper (DecompressionStream) with plain-json fallback
   function loadJSON(url) {
     return fetch(url).then(function (r) {
       if (!r.ok) throw new Error("fetch " + r.status);
@@ -22,15 +31,12 @@
       return r.json();
     });
   }
-  var dictFullReady = loadJSON("dict-full-hant.json.gz").then(function (d) { dictFull = d.dict; })
-    .catch(function () { /* fallback below */ });
+  var dictFullReady = loadJSON("dict-full-hant.json.gz").then(function (d) { dictFull = d.dict; }).catch(function () {});
   var dictHantReady = loadJSON("dict-hant.json").then(function (d) { dictHant = d; }).catch(function () {});
   var enReady = fetch("en.json").then(function (r) { return r.json(); }).then(function (d) { en = d; }).catch(function () {});
   var allReady = Promise.all([dictFullReady, dictHantReady, enReady]);
 
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-  }
+  function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
   var S2T = {
     "巨门":"巨門","天机":"天機","太阳":"太陽","廉贞":"廉貞","太阴":"太陰","贪狼":"貪狼",
     "破军":"破軍","七杀":"七殺","左辅":"左輔","右弼":"右弼","天钺":"天鉞","禄存":"祿存",
@@ -48,26 +54,81 @@
 
   function yearNote(year) {
     if (year < 1950) return IS_HANT
-      ? "ℹ️ " + year + " 年落在 v3.0 舊版資料區間（1924–1983）；本站字典源自 v4.0（1950 起），此解讀按命盤結構匹配，僅供參考。"
-      : "ℹ️ " + year + " falls in the legacy v3.0 range (1924–1983); this dictionary is from v4.0 (1950+). Chart-matched reading, for reference.";
+      ? "ℹ️ "+year+" 年落在 v3.0 舊版資料區間（1924–1983）；本站字典源自 v4.0（1950 起），此解讀按命盤結構匹配，僅供參考。"
+      : "ℹ️ Born in "+year+", earlier than the v4.0 dataset (1950+); chart-matched reading, for reference.";
     if (year <= 2026) return IS_HANT
-      ? "✅ " + year + " 年在 v4.0 資料覆蓋範圍（1950–2026）內，按命盤結構逐盤精確匹配。"
-      : "✅ " + year + " is within v4.0 dataset range (1950–2026); chart-specific match.";
+      ? "✅ "+year+" 年在 v4.0 資料覆蓋範圍（1950–2026）內，按命盤結構逐盤精確匹配。"
+      : "✅ "+year+" is within v4.0 dataset range (1950–2026); chart-specific match.";
     return IS_HANT
-      ? "ℹ️ " + year + " 年超出資料集範圍（最晚 2026 年），按命盤結構匹配，僅供參考。"
-      : "ℹ️ " + year + " is beyond the dataset range (up to 2026); chart-matched reading, for reference.";
+      ? "ℹ️ "+year+" 年超出資料集範圍（最晚 2026 年），按命盤結構匹配，僅供參考。"
+      : "ℹ️ Born in "+year+", beyond the dataset (up to 2026); chart-matched reading, for reference.";
   }
 
-  // look up dictionary entry; returns {entry, source} where source = 'full' | 'archetype' | null
   function lookup(c) {
     if (dictFull && c.key && dictFull[c.key]) return { entry: dictFull[c.key], source: "full" };
-    // fallback: 15-archetype dict by ming star
     if (dictHant) {
       var label = hant(c.mingLabel);
       for (var i=0;i<dictHant.length;i++) if (hant(dictHant[i].ms) === label)
         return { entry: dictHant[i].c, source: "archetype" };
     }
     return { entry: null, source: null };
+  }
+
+  // 实时生成"三方四正联动"段——真逐盘，基于 iztro 排盘
+  function liveSanfang(c, dim) {
+    var pname = PALACE_OF_DIM[dim];
+    var palaces = c.palaces || [];
+    var target = null;
+    for (var i=0;i<palaces.length;i++) if (palaces[i].name === pname) { target = palaces[i]; break; }
+    if (!target) return "";
+    var bi = BRANCH_ORDER.indexOf(target.branch);
+    if (bi < 0) return "";
+    function palaceAt(offset) {
+      var br = BRANCH_ORDER[(bi+offset)%12];
+      for (var j=0;j<palaces.length;j++) if (palaces[j].branch === br) return palaces[j];
+      return null;
+    }
+    function starList(p) {
+      if (!p) return "";
+      var m = (p.majors||[]).map(function(s){ return hant(String(s).replace(/\([^)]*\)/g,"")); });
+      return m.length ? m.join("、") : "空宮";
+    }
+    var names = ["本宮","三合宮","對宮"];
+    var offsets = [0,4,8,6];
+    var parts = [];
+    for (var k=0;k<offsets.length;k++) {
+      var pp = palaceAt(offsets[k]);
+      var label = k===0?"本宮":(k===3?"對宮":"三合宮");
+      parts.push(label+"（"+esc(target.stem||"")+(pp?esc(pp.branch):"")+"）："+esc(starList(pp)));
+    }
+    return IS_HANT
+      ? "本宮、三合、對宮星曜配置："+parts.join("；")+"。"
+      : "Palace layout — "+parts.join("; ")+".";
+  }
+
+  // 收费状态
+  function isUnlocked() {
+    if (new URLSearchParams(location.search).get("unlocked") === "1") {
+      try { localStorage.setItem("ziwei_unlocked","1"); } catch(e){}
+      return true;
+    }
+    try { return localStorage.getItem("ziwei_unlocked") === "1"; } catch(e){ return false; }
+  }
+  var UNLOCKED = isUnlocked();
+
+  function lockBanner() {
+    if (UNLOCKED) return "";
+    var title = IS_HANT ? "🔒 完整解讀需解鎖" : "🔒 Unlock the full reading";
+    var body = IS_HANT
+      ? "免費版可見「一句話定調」與「總覽」。付費解鎖核心論斷、三方四正、四化路徑等全部 13 維深度內容。"
+      : "Free shows the one-line summary and overview. Unlock to reveal core reading, palace interactions and all 13 dimensions.";
+    var btn = IS_HANT ? "解鎖完整解讀 →" : "Unlock full reading →";
+    var note = IS_HANT
+      ? "（付款連結為示範占位；正式上線前需替換為你的 Stripe Payment Link）"
+      : "(Payment link is a placeholder — replace with your Stripe Payment Link before launch)";
+    return '<div class="paywall"><h3>'+title+'</h3><p>'+body+'</p>'+
+      '<a class="cta" href="'+esc(PAYMENT_URL)+'" target="_blank" rel="noopener">'+btn+'</a>'+
+      '<p class="hint">'+note+'</p></div>';
   }
 
   function renderSegments(dims, source, mingLabel, c) {
@@ -80,37 +141,45 @@
       if (subtitle) html += '<p class="dim-sub">' + esc(subtitle) + '</p>';
 
       var seg = dims[d] || {};
-      // English: star-based lead + original Chinese collapsible
       if (!IS_HANT) {
         var starKey = c.mingLabel;
         var starInfo = en && (en.stars[starKey] || en.stars[hant(starKey)]) ? (en.stars[starKey] || en.stars[hant(starKey)]) : null;
-        var starLine = starInfo ? "<strong>"+esc(starInfo[0])+"</strong> — "+esc(starInfo[1])+"" : "";
+        var starLine = starInfo ? "<strong>"+esc(starInfo[0])+"</strong> — "+esc(starInfo[1]) : "";
         var dimLead = en && en.dimLeads && en.dimLeads[d] ? en.dimLeads[d] : "";
         html += '<p class="en-lead">'+(starLine ? starLine+'<br>' : '')+esc(dimLead)+'</p>';
-        html += '<p class="en-note">The full traditional reading is preserved below in Chinese.</p>';
         html += '<details><summary>Show original reading (繁體中文)</summary><div class="hant-body">';
       }
-      // stable segments (full dictionary) OR full section text (archetype fallback)
-      if (source === "full") {
-        var order = ["narrative","一句话定调","核心论断","四化路径分析 · 落到你这盘"];
-        var labelMap = {"narrative":"總覽","一句话定调":"一句話定調","核心论断":"核心論斷","四化路径分析 · 落到你这盘":"四化路徑"};
-        for (var k=0;k<order.length;k++) {
-          var key = order[k];
-          if (seg[key]) {
-            var nm = IS_HANT ? (labelMap[key]||key) : (en && en.sections[key] ? en.sections[key] : key);
-            html += '<div class="sec-block"><h4>'+esc(nm)+'</h4><p>'+esc(seg[key])+'</p></div>';
+
+      // 免费段：narrative + 一句话定调
+      var freeKeys = ["narrative","一句话定调"];
+      var freeLabels = {"narrative":"總覽","一句话定调":"一句話定調"};
+      for (var fk=0; fk<freeKeys.length; fk++) {
+        var key = freeKeys[fk], val = seg[key];
+        if (!val && source !== "full") val = (function(){ var rr=new RegExp("\\*\\*"+L+key+R+"\\*\\*\\s*([\\s\\S]*?)(?=\\*\\*"+L+"|$)"),mm=rr.exec(dims[d]||""); return mm?mm[1].trim():""; })();
+        if (val) {
+          var nm = IS_HANT ? freeLabels[key] : (en && en.sections[key] ? en.sections[key] : key);
+          html += '<div class="sec-block"><h4>'+esc(nm)+'</h4><p>'+esc(val)+'</p></div>';
+        }
+      }
+      // 付费段
+      if (!UNLOCKED) {
+        html += '<div class="sec-block locked"><h4>🔒 '+(IS_HANT?"深度內容":"Deeper reading")+'</h4>'+
+          '<p class="blur">'+(IS_HANT?"核心論斷 · 三方四正 · 四化路徑 · 經典出處 …（解鎖後可見）":"Core reading · palace interactions · four transformations · sources … (unlock to reveal)")+'</p></div>';
+      } else {
+        if (source === "full") {
+          var paidKeys = ["核心论断","四化路径分析 · 落到你这盘","命盘依据","经典出处"];
+          var paidLabels = {"核心论断":"核心論斷","四化路径分析 · 落到你这盘":"四化路徑","命盘依据":"命盤依據","经典出处":"經典出處"};
+          for (var pk=0;pk<paidKeys.length;pk++) {
+            var kk=paidKeys[pk];
+            if (seg[kk]) {
+              var nm2 = IS_HANT ? paidLabels[kk] : (en && en.sections[kk] ? en.sections[kk] : kk);
+              html += '<div class="sec-block"><h4>'+esc(nm2)+'</h4><p>'+esc(seg[kk])+'</p></div>';
+            }
           }
         }
-      } else {
-        var ns = [];
-        var re = new RegExp("\\*\\*\u3010([^\u3011]+)\u3011\\*\\*","g"), m;
-        while ((m = re.exec(seg||""))) ns.push(m[1]);
-        for (var j=0;j<ns.length;j++) {
-          var nm2 = ns[j];
-          var body = (function(txt,n){var rr=new RegExp("\\*\\*\u3010"+n+"\u3011\\*\\*\\s*([\\s\\S]*?)(?=\\*\\*\u3010|$)");var mm=rr.exec(txt);return mm?mm[1].trim():"";})(seg,nm2);
-          var enSec = en && en.sections[nm2] ? en.sections[nm2] : nm2;
-          html += '<div class="sec-block"><h4>'+esc(IS_HANT?nm2:enSec)+'</h4><p>'+esc(body)+'</p></div>';
-        }
+        // 实时三方四正（真逐盘）
+        var sf = liveSanfang(c, d);
+        if (sf) html += '<div class="sec-block"><h4>'+(IS_HANT?"三方四正聯動（本盤實時）":"Palace Interactions (live)")+'</h4><p>'+esc(sf)+'</p></div>';
       }
       if (!IS_HANT) html += '</div></details>';
       html += '</div>';
@@ -119,9 +188,7 @@
   }
 
   async function run() {
-    // wait for dictionary (with 15s timeout guard) before deciding fallback
-    try { await Promise.race([allReady, new Promise(function(res){ setTimeout(res, 15000); })]); }
-    catch (e) {}
+    try { await Promise.race([allReady, new Promise(function(res){ setTimeout(res, 15000); })]); } catch (e) {}
     var err = document.getElementById("err");
     if (err) err.textContent = "";
     var dateEl = document.getElementById("date");
@@ -148,8 +215,8 @@
         '<span>'+(IS_HANT?"命宮主星":"Ming star")+' <b>'+esc((IS_HANT?c.mingStars.map(hant):c.mingStars).join("、")||(IS_HANT?"無主星":"none"))+'</b></span>';
       var chart = document.getElementById("chart");
       if (chart) chart.innerHTML = c.palaces.map(function(pal){
-        var mj=(pal.majors||[]).map(function(s){return '<span class="mj">'+esc(IS_HANT?hant(s):s)+'</span>';}).join(" ");
-        var mn=(pal.minors||[]).map(function(s){return esc(IS_HANT?hant(s):s);}).join(" ");
+        var mj=(pal.majors||[]).map(function(s){return '<span class="mj">'+esc(IS_HANT?hant(String(s).replace(/\([^)]*\)/g,"")):s)+'</span>';}).join(" ");
+        var mn=(pal.minors||[]).map(function(s){return esc(IS_HANT?hant(String(s).replace(/\([^)]*\)/g,"")):s);}).join(" ");
         return '<div class="pl"><div class="pn">'+esc(pal.name)+' · '+esc(pal.stem)+esc(pal.branch)+'</div>'+
           (mj||'<span style="color:#bbb">'+(IS_HANT?"空宮":"empty")+'</span>')+'<div class="minors">'+mn+'</div></div>';
       }).join("");
@@ -165,12 +232,9 @@
       result.innerHTML = '<div class="card empty">'+(IS_HANT?"暫無此命盤的解讀。":"No reading available for this chart.")+'</div>';
       return;
     }
-    var srcLabel = found.source === "full"
-      ? (IS_HANT?"逐盤精確":"chart-specific")
-      : (IS_HANT?"主星代表盤":"major-star archetype");
-    result.innerHTML = '<h2>'+(IS_HANT?"十三維解讀":"13 Dimensions")+
-      ' <span class="sub">('+esc(srcLabel)+')</span></h2>'+
-      renderSegments(found.entry, found.source, hant(c.mingLabel), c);
+    var srcLabel = found.source === "full" ? (IS_HANT?"逐盤精確":"chart-specific") : (IS_HANT?"主星代表盤":"major-star archetype");
+    result.innerHTML = '<h2>'+(IS_HANT?"十三維解讀":"13 Dimensions")+' <span class="sub">('+esc(srcLabel)+')</span></h2>'+
+      lockBanner()+renderSegments(found.entry, found.source, hant(c.mingLabel), c);
     if (box) box.scrollIntoView({behavior:"smooth"});
   }
 
