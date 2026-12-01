@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>排盤演示 — 紫微鏡</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><div class="wrap">
+<header class="top">
+  <div class="brand">紫微鏡<small>文化命盤解讀</small></div>
+  <nav><a href="index.html">English</a><a class="on" href="zh.html">繁體</a><a href="demo-zh.html">排盤演示</a><a href="about-zh.html">關於本站</a></nav>
+</header>
+
+<h1 style="font-size:24px">排盤演示</h1>
+<p class="hint">輸入出生資料，排出命盤並讀取一份反思。字典收錄十四主星與空宮代表盤；超出資料集年份者按命宮主星匹配。</p>
+
+<div class="card" style="margin-top:18px">
+  <div class="row">
+    <div class="fld"><label>公曆出生日期</label><input type="date" id="date" value="1990-07-12"></div>
+    <div class="fld"><label>時辰</label><select id="hour"></select></div>
+    <div class="fld"><label>性別</label><select id="gender"><option value="male">男</option><option value="female">女</option></select></div>
+    <div class="fld" style="flex:0 0 auto"><label>&nbsp;</label><button id="runBtn">排出我的命盤</button></div>
+  </div>
+  <div class="err" id="err"></div>
+</div>
+
+<div id="chartBox" class="card" style="display:none">
+  <div class="yearnote" id="yearnote"></div>
+  <div class="meta" id="meta"></div>
+  <div class="chart" id="chart"></div>
+</div>
+
+<div id="result"></div>
+
+<footer class="disc">本站為文化與自我探索演示，僅供娛樂；非醫療、法律、理財或心理建議，不作任何預測。<br>資料來源：開源 ziwei-doushu 資料集（CC BY 4.0）。</footer>
+</div>
+<script src="bundle.js"></script>
+<script src="site.js"></script>
+</body></html>

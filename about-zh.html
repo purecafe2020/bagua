@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>關於本站 — 紫微鏡</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><div class="wrap">
+<header class="top">
+  <div class="brand">紫微鏡<small>文化命盤解讀</small></div>
+  <nav><a href="index.html">English</a><a class="on" href="zh.html">繁體</a><a href="demo-zh.html">排盤演示</a><a href="about-zh.html">關於本站</a></nav>
+</header>
+
+<h1 style="font-size:26px">這個演示是怎麼做的</h1>
+<p class="lead">以下如實說明本站所用的開源資料與逆向研究過程。</p>
+
+<div class="card">
+  <h2>資料來源</h2>
+  <p style="font-size:14px">本站建於開源的 <strong>ziwei-doushu</strong> 資料集——公開的 674,976 張命盤 × 13 個解讀維度，採 CC BY 4.0 授權。排盤運算使用開源 <strong>iztro</strong> 引擎。免註冊、無伺服器、無追蹤，全部在瀏覽器內完成。</p>
+</div>
+
+<div class="card">
+  <h2>研究發現</h2>
+  <p style="font-size:14px">我們分析了整整一年的命盤（8,760 張），理解解讀是如何組成的。主要發現：</p>
+  <ul style="font-size:14px">
+    <li>解讀是由一套<strong>查表系統</strong>拼接而成——星曜字典 × 宮位模板 × 規則條件——並非每張盤即時生成。</li>
+    <li>在 8,760 張盤中，每個維度的「一句話定調」去重後只剩 <strong>14–39 句</strong>。</li>
+    <li>兩層查表（精確＋回退）在留出測試中，對核心解讀文字達成 <strong>99% 覆蓋、98.8% 還原</strong>。</li>
+  </ul>
+  <p class="stat">本演示使用 15 張代表盤的小字典（每主星一張），故解讀按命宮主星匹配，非逐盤精確。</p>
+</div>
+
+<div class="card">
+  <h2>範圍與坦誠</h2>
+  <p style="font-size:14px">原專案並未開源其完整解讀引擎（斷語庫、AI 提示詞與後端）。我們的分析是對<em>公開資料集</em>的研究——用來理解結構、指導獨立實作，並非抄襲任何人的產品。</p>
+</div>
+
+<div class="card">
+  <h2>資料覆蓋</h2>
+  <p style="font-size:14px">v4.0 資料集覆蓋 1950–2026 年出生；較舊的 v3.0 覆蓋 1924–1983，解讀風格較短且不同。本站字典來自 v4.0 代表盤；命盤本身對任何年份都可排，超出資料集年份者站上會明確標註。</p>
+</div>
+
+<footer class="disc">本站為文化與自我探索演示，僅供娛樂；非醫療、法律、理財或心理建議，不作任何預測。<br>資料來源：開源 ziwei-doushu 資料集（CC BY 4.0）。</footer>
+</div></body></html>

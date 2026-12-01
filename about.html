@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>About — Ziwei Lens</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body><div class="wrap">
+<header class="top">
+  <div class="brand">Ziwei Lens<small>CULTURAL CHART READING</small></div>
+  <nav><a class="on" href="index.html">English</a><a href="zh.html">繁體</a><a href="demo.html">Demo</a><a href="about.html">About</a></nav>
+</header>
+
+<h1 style="font-size:26px">How this demo was built</h1>
+<p class="lead">A short, honest account of the open data and the reverse-engineering study behind this site.</p>
+
+<div class="card">
+  <h2>The source</h2>
+  <p style="font-size:14px">This demo is built on the open <strong>ziwei-doushu</strong> dataset — a public collection of 674,976 charts × 13 interpretation dimensions, released under CC BY 4.0. Chart calculation uses the open-source <strong>iztro</strong> engine. No sign-up, no server, no tracking: everything runs in your browser.</p>
+</div>
+
+<div class="card">
+  <h2>What the study found</h2>
+  <p style="font-size:14px">We analysed a full year of charts (8,760) to understand how the interpretations are structured. Key findings:</p>
+  <ul style="font-size:14px">
+    <li>Interpretations are assembled from a <strong>lookup system</strong> — star dictionaries × palace templates × rule conditions — not generated fresh per chart.</li>
+    <li>Across 8,760 charts, the "one-line summary" collapses to just <strong>14–39 unique phrases</strong> per dimension.</li>
+    <li>A two-tier lookup (precise + fallback) reaches <strong>99% coverage and 98.8% reconstruction</strong> of the core interpretive text in hold-out tests.</li>
+  </ul>
+  <p class="stat">This demo uses a small 15-chart dictionary (one archetype per major star), so readings are matched by major star — not chart-specific.</p>
+</div>
+
+<div class="card">
+  <h2>Scope & honesty</h2>
+  <p style="font-size:14px">The original project does not open-source its full interpretation engine (the phrase library, AI prompts, and back-end). Our analysis is a study of the <em>public dataset</em> — it helps us understand structure and guide an independent implementation. It is not a copy of anyone's product.</p>
+</div>
+
+<div class="card">
+  <h2>Data coverage</h2>
+  <p style="font-size:14px">The v4.0 dataset covers births from 1950 to 2026. An older v3.0 set covers 1924–1983 with a different, shorter reading style. This demo's dictionary comes from v4.0 archetypes; the chart itself works for any year, and the site labels readings outside the dataset range.</p>
+</div>
+
+<footer class="disc">A cultural and self-exploration demo. For entertainment only — not medical, legal, financial or psychological advice. No predictions are made.<br>Data: open ziwei-doushu dataset (CC BY 4.0).</footer>
+</div></body></html>
