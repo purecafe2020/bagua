@@ -22,10 +22,11 @@
       return r.json();
     });
   }
-  loadJSON("dict-full-hant.json.gz").then(function (d) { dictFull = d.dict; })
+  var dictFullReady = loadJSON("dict-full-hant.json.gz").then(function (d) { dictFull = d.dict; })
     .catch(function () { /* fallback below */ });
-  loadJSON("dict-hant.json").then(function (d) { dictHant = d; }).catch(function () {});
-  fetch("en.json").then(function (r) { return r.json(); }).then(function (d) { en = d; }).catch(function () {});
+  var dictHantReady = loadJSON("dict-hant.json").then(function (d) { dictHant = d; }).catch(function () {});
+  var enReady = fetch("en.json").then(function (r) { return r.json(); }).then(function (d) { en = d; }).catch(function () {});
+  var allReady = Promise.all([dictFullReady, dictHantReady, enReady]);
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
@@ -117,7 +118,10 @@
     return html;
   }
 
-  function run() {
+  async function run() {
+    // wait for dictionary (with 15s timeout guard) before deciding fallback
+    try { await Promise.race([allReady, new Promise(function(res){ setTimeout(res, 15000); })]); }
+    catch (e) {}
     var err = document.getElementById("err");
     if (err) err.textContent = "";
     var dateEl = document.getElementById("date");
