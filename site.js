@@ -15,9 +15,16 @@
     friends:"仆役",home:"田宅",spirit:"福德",parents:"父母"};
   // 三合：本宫 + 隔4 + 隔8；对宫：+6。用十二宫地支序
   var BRANCH_ORDER = ["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
-  // ==== 收费配置：把 PAYMENT_URL 换成你的 Stripe Payment Link ====
-  var PAYMENT_URL = "https://buy.stripe.com/PLACEHOLDER"; // TODO: 填真实 Stripe 付款链接
-  var UNLOCK_PARAM = "unlocked=1";
+  // ==== 收费配置（用户自行填写）====
+  var PAY_CONFIG = {
+    paypal: "https://www.paypal.me/PLACEHOLDER",  // TODO: 换成你的 PayPal.me 链接
+    wechat: "wechat-qr.png",                       // TODO: 换成你的微信收款码图片
+    alipay: "alipay-qr.png"                        // TODO: 换成你的支付宝收款码图片
+  };
+  // 解锁码白名单：只存哈希(djb2)，明文码不写进JS。付款后把对应明文码发给客户。
+  // 当前有效码: ZIWEI-2026-ALPHA / ZIWEI-2026-BETA / ZIWEI-2026-GAMMA
+  var CODE_HASHES = ["f6c113b7","6491ebcd","f7279274"];
+  function djb2(s){ var x=5381; for(var i=0;i<s.length;i++){ x=(((x<<5)+x)+s.charCodeAt(i))>>>0; } return ("00000000"+x.toString(16)).slice(-8); }
 
   var dictFull = null, dictHant = null, en = null;
 
@@ -106,28 +113,49 @@
       : "Palace layout — "+parts.join("; ")+".";
   }
 
-  // 收费状态
+  // 收费状态：只认解锁码验证后的 localStorage，不再用可伪造的 URL 参数
   function isUnlocked() {
-    if (new URLSearchParams(location.search).get("unlocked") === "1") {
-      try { localStorage.setItem("ziwei_unlocked","1"); } catch(e){}
-      return true;
-    }
     try { return localStorage.getItem("ziwei_unlocked") === "1"; } catch(e){ return false; }
   }
   var UNLOCKED = isUnlocked();
+
+  function verifyCode() {
+    var inp = document.getElementById("unlockCode");
+    var msg = document.getElementById("unlockMsg");
+    if (!inp) return;
+    var raw = inp.value.trim().toUpperCase();
+    if (raw && CODE_HASHES.indexOf(djb2(raw)) >= 0) {
+      try { localStorage.setItem("ziwei_unlocked","1"); } catch(e){}
+      if (msg) msg.textContent = IS_HANT ? "✅ 解鎖成功！正在重新載入…" : "✅ Unlocked! Reloading…";
+      setTimeout(function(){ location.reload(); }, 600);
+    } else {
+      if (msg) msg.textContent = IS_HANT ? "❌ 驗證碼無效，請檢查後重試。" : "❌ Invalid code, please check and retry.";
+    }
+  }
 
   function lockBanner() {
     if (UNLOCKED) return "";
     var title = IS_HANT ? "🔒 完整解讀需解鎖" : "🔒 Unlock the full reading";
     var body = IS_HANT
-      ? "免費版可見「一句話定調」與「總覽」。付費解鎖核心論斷、三方四正、四化路徑等全部 13 維深度內容。"
-      : "Free shows the one-line summary and overview. Unlock to reveal core reading, palace interactions and all 13 dimensions.";
-    var btn = IS_HANT ? "解鎖完整解讀 →" : "Unlock full reading →";
+      ? "免費版可見「一句話定調」與「總覽」。付費後輸入驗證碼，解鎖核心論斷、三方四正、四化路徑等全部 13 維深度內容。"
+      : "Free shows the one-line summary and overview. Pay, then enter your code to unlock core reading, palace interactions and all 13 dimensions.";
+    var payTitle = IS_HANT ? "① 選擇付款方式" : "① Choose a payment method";
+    var codeTitle = IS_HANT ? "② 付款後輸入驗證碼" : "② Enter your code after payment";
+    var ph = IS_HANT ? "輸入驗證碼（如 ZIWEI-XXXX-XXXX）" : "Enter code (e.g. ZIWEI-XXXX-XXXX)";
+    var btn = IS_HANT ? "解鎖" : "Unlock";
     var note = IS_HANT
-      ? "（付款連結為示範占位；正式上線前需替換為你的 Stripe Payment Link）"
-      : "(Payment link is a placeholder — replace with your Stripe Payment Link before launch)";
+      ? "（付款方式為示範占位；上線前需在 site.js 的 PAY_CONFIG 填入你的收款連結/收款碼圖片）"
+      : "(Payment options are placeholders — fill PAY_CONFIG in site.js before launch)";
     return '<div class="paywall"><h3>'+title+'</h3><p>'+body+'</p>'+
-      '<a class="cta" href="'+esc(PAYMENT_URL)+'" target="_blank" rel="noopener">'+btn+'</a>'+
+      '<h4>'+payTitle+'</h4><div class="pay-options">'+
+        '<a class="pay-btn" href="'+esc(PAY_CONFIG.paypal)+'" target="_blank" rel="noopener">PayPal</a>'+
+        '<div class="pay-qr"><span>'+(IS_HANT?"微信支付":"WeChat Pay")+'</span><img src="'+esc(PAY_CONFIG.wechat)+'" alt="WeChat Pay QR" onerror="this.style.display=\'none\'"></div>'+
+        '<div class="pay-qr"><span>'+(IS_HANT?"支付寶":"Alipay")+'</span><img src="'+esc(PAY_CONFIG.alipay)+'" alt="Alipay QR" onerror="this.style.display=\'none\'"></div>'+
+      '</div>'+
+      '<h4>'+codeTitle+'</h4><div class="unlock-row">'+
+        '<input type="text" id="unlockCode" placeholder="'+ph+'" />'+
+        '<button id="unlockBtn">'+btn+'</button></div>'+
+        '<p id="unlockMsg" class="hint"></p>'+
       '<p class="hint">'+note+'</p></div>';
   }
 
@@ -245,6 +273,13 @@
     var sel=document.getElementById("hour");
     if(sel) hs.forEach(function(a){var o=document.createElement("option");o.value=a[1];o.textContent=a[0];if(a[1]===6)o.selected=true;sel.appendChild(o);});
     var btn=document.getElementById("runBtn"); if(btn) btn.addEventListener("click",run);
+    // 事件委托：解锁按钮/输入框是动态生成的
+    document.addEventListener("click", function(e){
+      if (e.target && e.target.id === "unlockBtn") verifyCode();
+    });
+    document.addEventListener("keydown", function(e){
+      if (e.target && e.target.id === "unlockCode" && e.key === "Enter") verifyCode();
+    });
   }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init); else init();
   window.ZiweiSite={run:run};

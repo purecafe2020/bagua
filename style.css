@@ -57,3 +57,13 @@ footer.disc{font-size:11px;color:var(--sub);text-align:center;margin-top:30px;li
 .paywall p{font-size:14px;margin:0 0 10px;color:#555}
 .sec-block.locked{opacity:.75;border:1px dashed var(--line);border-radius:6px;padding:10px 12px;margin-top:8px}
 .sec-block.locked .blur{filter:blur(3px);user-select:none;color:#999}
+
+/* payment options + unlock code */
+.paywall h4{margin:12px 0 6px;font-size:13px;color:var(--sub)}
+.pay-options{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch;margin:8px 0 14px}
+.pay-btn{display:inline-flex;align-items:center;justify-content:center;background:#003087;color:#fff;text-decoration:none;border-radius:6px;padding:10px 18px;font-size:14px;font-weight:600}
+.pay-qr{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px dashed var(--line);border-radius:6px;padding:8px;min-width:90px;font-size:12px;color:var(--sub)}
+.pay-qr img{max-width:90px;max-height:90px}
+.unlock-row{display:flex;gap:8px;flex-wrap:wrap}
+.unlock-row input{flex:1;min-width:180px;padding:9px 11px;border:1px solid var(--line);border-radius:6px;font-size:14px;font-family:inherit}
+.unlock-row button{background:var(--accent2);color:#fff;border:none;border-radius:6px;padding:9px 20px;font-size:14px;cursor:pointer}
